@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Space Royale: Cosmic Dodge</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        body {
+            background: #020208;
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            text-align: center;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #space-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            pointer-events: none;
+            background: radial-gradient(circle at center, #240b36 0%, #0f051d 60%, #000000 100%);
+        }
+
+        .game-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        canvas {
+            background: rgba(8, 8, 25, 0.95);
+            border: 2px solid #00f2fe;
+            border-radius: 16px;
+            box-shadow: 0 0 35px rgba(0, 242, 254, 0.5);
+            display: block;
+            width: 100%;
+            max-width: 400px;
+            height: 520px;
+        }
+
+        .screen {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(4, 4, 14, 0.98);
+            backdrop-filter: blur(15px);
+            z-index: 20;
+            border-radius: 16px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .screen.active {
+            display: flex;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            background: linear-gradient(135deg, #00f2fe, #bf00ff, #ff007f);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 0 0 5px 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        h2 {
+            font-size: 1.2rem;
+            background: linear-gradient(135deg, #00f2fe, #bf00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 0 0 10px 0;
+        }
+
+        .input-box {
+            width: 100%;
+            max-width: 260px;
+            padding: 12px;
+            margin: 8px 0;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 242, 254, 0.5);
+            border-radius: 10px;
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            text-align: center;
+            font-size: 0.9rem;
+            outline: none;
+            transition: 0.2s;
+        }
+        .input-box:focus {
+            border-color: #bf00ff;
+            box-shadow: 0 0 10px rgba(191, 0, 255, 0.4);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #00f2fe, #bf00ff);
+            border: none;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            width: 100%;
+            max-width: 260px;
+            margin: 8px 0;
+            box-shadow: 0 0 20px rgba(0, 242, 254, 0.4);
+            transition: 0.2s;
+        }
+        .btn:hover {
+            transform: scale(1.03);
+            box-shadow: 0 0 30px #bf00ff;
+        }
+
+        .map-card {
+            background: rgba(22, 11, 51, 0.8);
+            border: 1px solid rgba(0, 242, 254, 0.5);
+            padding: 10px;
+            border-radius: 10px;
+            margin: 6px 0;
+            width: 100%;
+            max-width: 280px;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: left;
+        }
+        .map-card:hover, .map-card.selected {
+            border-color: #00ffcc;
+            background: rgba(0, 255, 204, 0.15);
+            box-shadow: 0 0 15px rgba(0,255,204,0.2);
+        }
+
+        .level-grid {
+            width: 100%;
+            height: 270px;
+            max-height: 270px;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            padding: 5px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(0, 242, 254, 0.3);
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.4);
+        }
+
+        .level-btn {
+            background: rgba(22, 11, 51, 0.9);
+            border: 1px solid rgba(0, 242, 254, 0.4);
+            color: white;
+            padding: 10px 0;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .level-btn:hover {
+            background: rgba(0, 242, 254, 0.3);
+            border-color: #00ffcc;
+        }
+        .level-btn.locked {
+            background: rgba(10, 10, 15, 0.6);
+            border-color: rgba(255, 255, 255, 0.05);
+            color: #444;
+            cursor: not-allowed;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 400px;
+            margin-bottom: 8px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            background: rgba(10, 10, 25, 0.8);
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(0,242,254,0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="space-bg"></div>
+
+    <div class="game-wrapper">
+
+        <div id="authScreen" class="screen active">
+            <h1>SPACE ROYALE</h1>
+            <p style="font-size: 0.8rem; color: #a0aec0; margin-bottom: 15px;">Login with username & password to secure your progress!</p>
+            
+            <input type="text" id="usernameInput" class="input-box" placeholder="Pilot Username..." maxlength="15">
+            <input type="password" id="passwordInput" class="input-box" placeholder="Password..." maxlength="20">
+            <button class="btn" onclick="handleAuth()">LOGIN / REGISTER</button>
+        </div>
+
+        <div id="lobbyScreen" class="screen">
+            <h1>SPACE ROYALE</h1>
+            <p id="welcomeText" style="font-size: 0.85rem; color: #00ffcc; margin: 0 0 10px 0; font-weight: bold;"></p>
+            <p style="font-size: 0.75rem; color: #a0aec0; margin-bottom: 12px;">Select Sector (30 Levels per Sector)</p>
+            
+            <div style="width:100%; max-width:280px; margin-bottom: 10px;">
+                <div class="map-card selected" onclick="selectMap(0)">
+                    <strong>🗺️ Sector 1: Asteroid Belt</strong><br>
+                    <span style="font-size: 0.65rem; color: #a0aec0;">Levels 1 - 30</span>
+                </div>
+                <div class="map-card" onclick="selectMap(1)">
+                    <strong>⚡ Sector 2: Neon Nebula</strong><br>
+                    <span style="font-size: 0.65rem; color: #a0aec0;">Levels 31 - 60</span>
+                </div>
+                <div class="map-card" onclick="selectMap(2)">
+                    <strong>🕳️ Sector 3: The Black Hole</strong><br>
+                    <span style="font-size: 0.65rem; color: #a0aec0;">Levels 61 - 90 (Boss Zone)</span>
+                </div>
+            </div>
+
+            <button class="btn" onclick="openLevelSelect()">CHOOSE MISSION</button>
+            <button class="btn" style="background: rgba(255,255,255,0.08); border: 1px solid #00f2fe; padding: 8px; font-size:0.8rem;" onclick="logoutUser()">Log Out</button>
+        </div>
+
+        <div id="levelSelectScreen" class="screen">
+            <h2 id="biomTitle">MISSION SELECT</h2>
+            <p style="font-size: 0.75rem; color: #a0aec0; margin-bottom: 6px;">Dodge obstacles long enough to clear the stage!</p>
+            
+            <div class="level-grid" id="levelGrid"></div>
+
+            <button class="btn" onclick="backToLobby()">Back to Lobby</button>
+        </div>
+
+        <div class="stats-bar">
+            <span id="uiLevel">Mission: 1</span>
+            <span id="uiProgress" style="color: #00ffcc;">Progress: 0%</span>
+        </div>
+
+        <canvas id="gameCanvas" width="400" height="520"></canvas>
+
+        <div style="width: 100%; max-width: 400px; margin-top: 8px;">
+            <button class="btn" style="max-width: 100%; padding: 8px; font-size: 0.8rem; margin:0;" onclick="backToLevelSelect()">Abort / Mission Menu</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let currentUser = localStorage.getItem('space_current_user') || null;
+        let gameData = { maxUnlockedLevel: 1 };
+
+        let gameRunning = false;
+        let animationId = null;
+        let currentMap = 0;
+        let currentLevel = 1;
+        let levelGoalScore = 600; // Distance/time required to survive and win
+        let currentLevelScore = 0;
+
+        // Free directional movement ship state
+        let shipX = 80;
+        let shipY = 260;
+        const shipWidth = 32;
+        const shipHeight = 24;
+        let keys = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false };
+        let touchTargetY = null;
+
+        let obstacles = [];
+
+        const maps = [
+            { name: "Asteroid Belt", bg: "rgba(10, 10, 30, 0.92)", obsColor: "#ff3366", baseSpeed: 1.6 },
+            { name: "Neon Nebula", bg: "rgba(20, 5, 30, 0.92)", obsColor: "#bf00ff", baseSpeed: 2.2 },
+            { name: "The Black Hole", bg: "rgba(5, 2, 5, 0.96)", obsColor: "#ffaa00", baseSpeed: 2.8 }
+        ];
+
+        window.onload = function() {
+            if (currentUser) {
+                loadUserData();
+                showLobby();
+            }
+        };
+
+        function handleAuth() {
+            let nameInput = document.getElementById('usernameInput').value.trim();
+            let passInput = document.getElementById('passwordInput').value.trim();
+
+            if (!nameInput || !passInput) {
+                alert("Please enter both a username and password!");
+                return;
+            }
+
+            let accounts = JSON.parse(localStorage.getItem('space_accounts')) || {};
+
+            if (accounts[nameInput]) {
+                if (accounts[nameInput] !== passInput) {
+                    alert("Incorrect password for this account!");
+                    return;
+                }
+            } else {
+                accounts[nameInput] = passInput;
+                localStorage.setItem('space_accounts', JSON.stringify(accounts));
+            }
+
+            currentUser = nameInput;
+            localStorage.setItem('space_current_user', currentUser);
+            loadUserData();
+            showLobby();
+        }
+
+        function logoutUser() {
+            currentUser = null;
+            localStorage.removeItem('space_current_user');
+            document.getElementById('lobbyScreen').classList.remove('active');
+            document.getElementById('authScreen').classList.add('active');
+        }
+
+        function loadUserData() {
+            let saved = localStorage.getItem(`space_save_${currentUser}`);
+            if (saved) {
+                gameData = JSON.parse(saved);
+            } else {
+                gameData = { maxUnlockedLevel: 1 };
+                saveUserData();
+            }
+        }
+
+        function saveUserData() {
+            if (currentUser) {
+                localStorage.setItem(`space_save_${currentUser}`, JSON.stringify(gameData));
+            }
+        }
+
+        function showLobby() {
+            document.getElementById('authScreen').classList.remove('active');
+            document.getElementById('lobbyScreen').classList.add('active');
+            document.getElementById('welcomeText').innerText = `Pilot: ${currentUser}`;
+        }
+
+        function selectMap(index) {
+            currentMap = index;
+            document.querySelectorAll('.map-card').forEach((card, idx) => {
+                if(idx === index) card.classList.add('selected');
+                else card.classList.remove('selected');
+            });
+        }
+
+        function openLevelSelect() {
+            document.getElementById('lobbyScreen').classList.remove('active');
+            document.getElementById('levelSelectScreen').classList.add('active');
+            document.getElementById('biomTitle').innerText = maps[currentMap].name.toUpperCase();
+            
+            let grid = document.getElementById('levelGrid');
+            grid.innerHTML = '';
+
+            let startLevelIdx = (currentMap * 30) + 1;
+            let endLevelIdx = startLevelIdx + 29;
+
+            for (let lvl = startLevelIdx; lvl <= endLevelIdx; lvl++) {
+                let localNum = (lvl - startLevelIdx) + 1;
+                let isUnlocked = lvl <= gameData.maxUnlockedLevel;
+                
+                let btn = document.createElement('button');
+                btn.className = `level-btn ${isUnlocked ? '' : 'locked'}`;
+                btn.innerText = `Stage ${localNum}`;
+                
+                if (isUnlocked) {
+                    btn.onclick = () => startMatch(lvl);
+                }
+                grid.appendChild(btn);
+            }
+        }
+
+        function backToLobby() {
+            document.getElementById('levelSelectScreen').classList.remove('active');
+            showLobby();
+        }
+
+        function backToLevelSelect() {
+            gameRunning = false;
+            if (animationId) cancelAnimationFrame(animationId);
+            openLevelSelect();
+        }
+
+        function startMatch(globalLevel) {
+            currentLevel = globalLevel;
+            document.getElementById('levelSelectScreen').classList.remove('active');
+            
+            currentLevelScore = 0;
+            obstacles = [];
+            shipX = 60;
+            shipY = canvas.height / 2;
+            touchTargetY = null;
+            gameRunning = true;
+            updateUI();
+            loop();
+        }
+
+        // Keyboard controls
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowUp' || e.key === 'w') keys.ArrowUp = true;
+            if (e.key === 'ArrowDown' || e.key === 's') keys.ArrowDown = true;
+            if (e.key === 'ArrowLeft' || e.key === 'a') keys.ArrowLeft = true;
+            if (e.key === 'ArrowRight' || e.key === 'd') keys.ArrowRight = true;
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowUp' || e.key === 'w') keys.ArrowUp = false;
+            if (e.key === 'ArrowDown' || e.key === 's') keys.ArrowDown = false;
+            if (e.key === 'ArrowLeft' || e.key === 'a') keys.ArrowLeft = false;
+            if (e.key === 'ArrowRight' || e.key === 'd') keys.ArrowRight = false;
+        });
+
+        // Touch controls
+        canvas.addEventListener('touchmove', (e) => {
+            if (!gameRunning) return;
+            let rect = canvas.getBoundingClientRect();
+            touchTargetY = e.touches[0].clientY - rect.top;
+            e.preventDefault();
+        }, { passive: false });
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (!gameRunning) return;
+            let rect = canvas.getBoundingClientRect();
+            touchTargetY = e.touches[0].clientY - rect.top;
+            e.preventDefault();
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', () => {
+            touchTargetY = null;
+        });
+
+        function update() {
+            if (!gameRunning) return;
+
+            let mapConfig = maps[currentMap];
+            let difficultyMultiplier = 1 + ((currentLevel % 30) * 0.03);
+            
+            let moveSpeed = 4.8;
+            if (keys.ArrowUp) shipY -= moveSpeed;
+            if (keys.ArrowDown) shipY += moveSpeed;
+            if (keys.ArrowLeft) shipX -= moveSpeed;
+            if (keys.ArrowRight) shipX += moveSpeed;
+
+            if (touchTargetY !== null) {
+                let dy = touchTargetY - (shipY + shipHeight / 2);
+                shipY += dy * 0.15;
+            }
+
+            shipX = Math.max(20, Math.min(canvas.width - shipWidth - 20, shipX));
+            shipY = Math.max(20, Math.min(canvas.height - shipHeight - 20, shipY));
+
+            currentLevelScore++;
+
+            if (currentLevelScore >= levelGoalScore) {
+                levelComplete();
+                return;
+            }
+
+            // Spawn obstacles to dodge
+            if (Math.random() < (0.020 * difficultyMultiplier)) {
+                obstacles.push({
+                    x: canvas.width + 40,
+                    y: Math.random() * (canvas.height - 70) + 35,
+                    size: 22 + Math.random() * 16,
+                    speed: (mapConfig.baseSpeed * difficultyMultiplier) + Math.random() * 0.6
+                });
+            }
+
+            // Update obstacles & check collision
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                obstacles[i].x -= obstacles[i].speed;
+
+                let dx = (shipX + shipWidth/2) - (obstacles[i].x + obstacles[i].size/2);
+                let dy = (shipY + shipHeight/2) - (obstacles[i].y + obstacles[i].size/2);
+                let dist = Math.sqrt(dx*dx + dy*dy);
+
+                if (dist < (shipWidth/2 + obstacles[i].size/2 - 6)) {
+                    gameOver();
+                    return;
+                }
+
+                if (obstacles[i].x < -50) obstacles.splice(i, 1);
+            }
+
+            updateUI();
+        }
+
+        function draw() {
+            ctx.fillStyle = maps[currentMap].bg;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw obstacles
+            ctx.fillStyle = maps[currentMap].obsColor;
+            ctx.shadowColor = maps[currentMap].obsColor;
+            ctx.shadowBlur = 12;
+            obstacles.forEach(m => {
+                ctx.beginPath();
+                ctx.arc(m.x + m.size/2, m.y + m.size/2, m.size/2, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Draw spaceship
+            ctx.save();
+            ctx.translate(shipX + shipWidth/2, shipY + shipHeight/2);
+            
+            ctx.fillStyle = "#00f2fe";
+            ctx.shadowColor = "#00f2fe";
+            ctx.shadowBlur = 20;
+            ctx.beginPath();
+            ctx.moveTo(shipWidth/2, 0);
+            ctx.lineTo(-shipWidth/2, -shipHeight/2);
+            ctx.lineTo(-shipWidth/4, 0);
+            ctx.lineTo(-shipWidth/2, shipHeight/2);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = "#ff007f";
+            ctx.shadowColor = "#ff007f";
+            ctx.beginPath();
+            ctx.moveTo(-shipWidth/2, -4);
+            ctx.lineTo(-shipWidth/2 - 10, 0);
+            ctx.lineTo(-shipWidth/2, 4);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function loop() {
+            if (!gameRunning) return;
+            update();
+            draw();
+            animationId = requestAnimationFrame(loop);
+        }
+
+        function updateUI() {
+            let localLevelNum = ((currentLevel - 1) % 30) + 1;
+            let progressPercent = Math.min(100, Math.floor((currentLevelScore / levelGoalScore) * 100));
+            document.getElementById('uiLevel').innerText = `Stage ${localLevelNum}`;
+            document.getElementById('uiProgress').innerText = `Progress: ${progressPercent}%`;
+        }
+
+        function levelComplete() {
+            gameRunning = false;
+            if (animationId) cancelAnimationFrame(animationId);
+            
+            if (currentLevel >= gameData.maxUnlockedLevel && gameData.maxUnlockedLevel < 90) {
+                gameData.maxUnlockedLevel = currentLevel + 1;
+                saveUserData();
+            }
+
+            alert(`Mission Cleared! Next stage unlocked.`);
+            openLevelSelect();
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            if (animationId) cancelAnimationFrame(animationId);
+            alert(`Collision! Hull destroyed. Try dodging the obstacles again!`);
+            openLevelSelect();
+        }
+    </script>
+</body>
+</html>
